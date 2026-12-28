@@ -7,7 +7,7 @@ import { serveAppFile } from "../../shared/node/asset-links.mjs";
 import { shield } from "../../shared/node/guard.mjs";
 import { guard, makeSend } from "../../shared/node/http.mjs";
 import { isLocalClient } from "../../shared/node/suite-server.mjs";
-import { readLocalRoot, userDataDir } from "../../shared/node/userdir.mjs";
+import { appData, personalEnv, sourceRoot as suiteSources } from "../../shared/node/instance.mjs";
 import { createStore } from "./lib/db.mjs";
 import { seedDemo } from "./lib/demo.mjs";
 import { createRoutes } from "./lib/routes.mjs";
@@ -18,7 +18,7 @@ const HEADER = "x-documents-app";
 const fallbackSend = makeSend();
 
 /** @param {{ store?: ReturnType<typeof createStore>, sourceRoot?: string }} [o] */
-export function createHandler({ store = createStore(userDataDir({ suite: "PersonalSuite", app: "documents" })), sourceRoot = process.env.DOCUMENTS_SOURCE_ROOT || readLocalRoot() } = {}) {
+export function createHandler({ store = createStore(appData("documents")), sourceRoot = personalEnv("DOCUMENTS_SOURCE_ROOT") || suiteSources() } = {}) {
   const routes = createRoutes(store, { sourceRoot });
   let seeded = false;
   return async function handler(req, res) {

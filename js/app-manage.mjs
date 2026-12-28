@@ -48,6 +48,13 @@ function previewRows(p) {
   <div class="cluster"><button type="button" class="btn btn--primary" ?disabled=${!!S.busy} @click=${commit}>${t("importGo")}</button></div>`;
 }
 
+/** What the last look left out: sources with a problem, then skipped files by type and reason. */
+function leftOut(p) {
+  const problems = p.problems ?? [], skipped = p.notTaken ?? { total: 0, groups: [] };
+  return html`${problems.length ? html`<h3>${t("sourceProblems")}</h3><ul>${problems.map((x) => html`<li>${x.source} · ${x.name}: ${t(`sourceReason.${x.reason}`)}</li>`)}</ul>` : nothing}
+    ${skipped.total ? html`<h3>${t("notImported", { n: skipped.total })}</h3><ul>${skipped.groups.map((g) => html`<li>${g.type || t("noType")} · ${t(`leftReason.${g.reason}`)}: ${g.n}<div class="muted small">${g.names.join(", ")}${g.n > g.names.length ? " …" : ""}</div></li>`)}</ul>` : nothing}`;
+}
+
 export function importView() {
   if (!S.facets) return html`<p class="empty">${t("loading")}</p>`;
   if (S.facets.demo) return html`<p class="empty">${t("demoImport")}</p>`;
@@ -59,6 +66,7 @@ export function importView() {
     ${tileView(t("importTitle"), html`<div class="tile__body stack">
       <div class="cluster"><button type="button" class="btn btn--ghost" ?disabled=${!!S.busy} @click=${look}>${t("look")}</button></div>
       ${p ? (p.total ? previewRows(p) : html`<p class="empty">${t("importNone", p)}</p>`) : nothing}
+      ${p ? leftOut(p) : nothing}
     </div>`, { sub: t("importSub") })}`;
 }
 

@@ -2,6 +2,7 @@
 import { html, nothing } from "/shared/js/view.mjs";
 import { ask } from "/shared/js/dialog.mjs";
 import { toast } from "/shared/js/feedback.mjs";
+import { choiceFilter, sortButtons } from "/shared/js/choice-filter.mjs";
 import { tileView, badge } from "/shared/js/parts.mjs";
 import { call, fileUrl } from "./api.mjs";
 import { S, categoryName, subName, catName, day, doing, euro, fail, marked, render } from "./ctx.mjs";
@@ -10,7 +11,8 @@ import { t } from "./i18n.mjs";
 let turn = 0;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let timer;
-const query = (more = 0) => new URLSearchParams({ ...Object.fromEntries(Object.entries(S.filters).filter(([, v]) => v)), offset: String(more), limit: "50" });
+// a filter is one text or a list of texts; a list goes out as a repeated parameter
+const query = (more = 0) => new URLSearchParams([...Object.entries(S.filters).flatMap(([k, v]) => [v].flat().filter(Boolean).map((x) => [k, x])), ["offset", String(more)], ["limit", "50"]]);
 
 export async function loadList(append = false) {
   const mine = ++turn;
@@ -23,7 +25,7 @@ export const loadFacets = async () => { S.facets = await call("GET", "facets"); 
 
 function setFilter(key, value, wait = 0) {
   S.filters[key] = value;
-  if (key === "category") S.filters.subcategory = "";
+  if (key === "category") S.filters.subcategory = (S.filters.subcategory ?? []).filter((s) => value.includes(s.split("/")[0]));
   clearTimeout(timer);
   timer = setTimeout(() => loadList().then(render, fail), wait);
 }
@@ -38,24 +40,44 @@ export async function openDoc(id) {
   } catch (e) { fail(e); }
 }
 
-const choose = (label, key, options) => html`<label class="field"><span class="field__label">${label}</span>
-  <select class="select" .value=${S.filters[key] ?? ""} @change=${(e) => setFilter(key, e.target.value)}>
-    <option value="">${t("all")}</option>${options.map(([v, name]) => html`<option value=${v} ?selected=${S.filters[key] === v}>${name}</option>`)}
-  </select></label>`;
+const unfolded = new Set();
+/** One row of buttons for a filter; nothing pressed means everything. */
+function choose(label, key, options, multi = true) {
+  if (!options.length) return nothing;
+  return choiceFilter({ label, options, multi, chosen: [S.filters[key] ?? []].flat(), all: t("all"), more: t("showMore"), fewer: t("showFewer"), limit: 12, open: unfolded.has(key),
+    onOpen: (open) => { if (open) unfolded.add(key); else unfolded.delete(key); render(); }, onChange: (list) => { setFilter(key, list); render(); } });
+}
+
+const counted = (rows, name = (k) => k) => rows.map((x) => ({ value: String(x.k), label: name(x.k), count: x.n }));
+
+function sorting() {
+  const f = S.filters, searching = !!f.q?.trim();
+  const value = f.sort ? { by: f.sort, dir: f.dir } : searching ? { by: "best", dir: "desc" } : f.due === "1" ? { by: "due", dir: "asc" } : { by: "date", dir: "desc" };
+  const options = [...(searching ? [{ value: "best", label: t("bestMatch") }] : []), { value: "date", label: t("date"), dir: "desc" }, { value: "correspondent", label: t("sender") }, { value: "title", label: t("subject") }, ...(S.facets.due ? [{ value: "due", label: t("due") }] : [])];
+  return sortButtons({ label: t("sortBy"), options, value, asc: t("ascending"), desc: t("descending"),
+    onChange: ({ by, dir }) => { f.sort = by === "best" ? "" : by; f.dir = by === "best" ? "" : dir; setFilter("sort", f.sort); render(); } });
+}
 
 function filters() {
   const f = S.facets;
-  const cats = [...new Set(f.categories.map((c) => c.category))];
-  const subs = f.categories.filter((c) => c.category === S.filters.category).map((c) => [c.subcategory, `${subName(c.subcategory)} (${c.n})`]);
-  return html`<div class="filters">
-    ${choose(t("category"), "category", cats.map((c) => [c, catName(c)]))}
-    ${S.filters.category ? choose(t("sub"), "subcategory", subs) : nothing}
-    ${choose(t("type"), "type", f.types.map((x) => [x.k, `${t(`kindOfDoc.${x.k}`)} (${x.n})`]))}
-    ${choose(t("sender"), "correspondent", f.correspondents.map((x) => [x.k, `${x.k} (${x.n})`]))}
-    ${choose(t("year"), "year", f.years.map((x) => x.k).sort().reverse().map((y) => [y, y]))}
-    ${f.tags.length ? choose(t("tag"), "tag", f.tags.map((x) => [x.k, x.k])) : nothing}
-    <label class="check"><input type="checkbox" .checked=${S.filters.due === "1"} @change=${(e) => setFilter("due", e.target.checked ? "1" : "")}> ${t("onlyDue")} (${f.due})</label>
-    ${f.trashed ? html`<label class="check"><input type="checkbox" .checked=${S.filters.trash === "1"} @change=${(e) => setFilter("trash", e.target.checked ? "1" : "")}> ${t("inBin")} (${f.trashed})</label>` : nothing}
+  const perCategory = new Map();
+  for (const c of f.categories) perCategory.set(c.category, (perCategory.get(c.category) ?? 0) + c.n);
+  const chosen = [S.filters.category ?? []].flat();
+  const subs = f.categories.filter((c) => chosen.includes(c.category)).map((c) => ({ value: `${c.category}/${c.subcategory}`, label: chosen.length > 1 ? categoryName(c.category, c.subcategory) : subName(c.subcategory), count: c.n }));
+  const active = Object.entries(S.filters).some(([k, v]) => !["q", "sort", "dir"].includes(k) && [v].flat().some(Boolean));
+  return html`<div class="stack">
+    ${choose(t("category"), "category", [...perCategory].sort((a, b) => b[1] - a[1]).map(([c, n]) => ({ value: c, label: catName(c), count: n })))}
+    ${choose(t("sub"), "subcategory", subs)}
+    ${choose(t("year"), "year", counted([...f.years].sort((a, b) => String(b.k).localeCompare(String(a.k)))))}
+    ${choose(t("sender"), "correspondent", counted(f.correspondents))}
+    ${choose(t("type"), "type", counted(f.types, (k) => t(`kindOfDoc.${k}`)))}
+    ${choose(t("tag"), "tag", counted(f.tags))}
+    ${sorting()}
+    <div class="cluster">
+      <label class="check"><input type="checkbox" .checked=${S.filters.due === "1"} @change=${(e) => setFilter("due", e.target.checked ? "1" : "")}> ${t("onlyDue")} (${f.due})</label>
+      ${f.trashed ? html`<label class="check"><input type="checkbox" .checked=${S.filters.trash === "1"} @change=${(e) => setFilter("trash", e.target.checked ? "1" : "")}> ${t("inBin")} (${f.trashed})</label>` : nothing}
+      ${active ? html`<button type="button" class="btn btn--ghost btn--sm" @click=${() => { const { q, sort, dir } = S.filters; S.filters = { q, sort, dir }; setFilter("q", q ?? ""); render(); }}>${t("clearFilters")}</button>` : nothing}
+    </div>
   </div>`;
 }
 

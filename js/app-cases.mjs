@@ -73,7 +73,7 @@ export function casesView() {
         <div class="field"><button class="btn btn--primary" type="submit">${t("newCase")}</button></div>
       </form></div>`, { sub: t("casesSub") })}
     ${k ? tileView(k.title, html`<div class="tile__body stack">
-      ${k.note ? html`<p>${k.note}</p>` : nothing}
+      ${k.note ? html`<p class="ui-lines">${k.note}</p>` : nothing}
       <p class="muted small">${t("docsCount", { n: k.docs.length })}</p>
       ${k.docs.length ? timeline(k) : html`<p class="empty">${t("emptyCase")}</p>`}
       <form class="cluster" @submit=${addBySearch}><input class="input" name="q" aria-label=${t("addSearch")} placeholder=${t("addSearchHint")}><button class="btn btn--ghost" type="submit">${t("addSearch")}</button>

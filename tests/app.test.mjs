@@ -10,6 +10,7 @@ import { createStore } from "../lib/db.mjs";
 import { commitImport, previewImport } from "../lib/importer.mjs";
 import { loadRules } from "../lib/rules.mjs";
 import { scanSources } from "../lib/sources.mjs";
+import { newReport, summarizeSkipped } from "../lib/report.mjs";
 import { backupNow, decrypt, encrypt, restore, snapshot } from "../lib/backup.mjs";
 import { unzip, zip } from "../lib/zip.mjs";
 import { listDocs, ftsQuery } from "../lib/query.mjs";
@@ -67,6 +68,12 @@ test("import: preview saves nothing, commit once, a second run adds nothing, cor
   const d = store.db("test").db;
   assert.equal(listDocs(d, { q: "betalingsacht" }).total, 1);
   assert.equal(listDocs(d, { category: "work", subcategory: "other" }).items[0].title, "Mei");
+  const count = (p) => listDocs(d, p).total;
+  assert.equal(count({ category: ["work", "club"] }), count({ category: "work" }) + count({ category: "club" }), "several categories match any of them");
+  assert.equal(count({ category: ["work", "club"], subcategory: ["work/other"] }), 1 + count({ category: "club" }), "a category without a chosen subcategory stays whole");
+  const titles = listDocs(d, { sort: "title", dir: "asc" }).items.map((x) => x.title);
+  assert.deepEqual(titles, [...titles].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
+  assert.equal(count({ sort: "id; DROP TABLE doc", year: ["1900", "1901"] }), 0);
   assert.equal(ftsQuery('a" OR * ('), '"a"* "OR"*');
   store.close();
   rmSync(dir, { recursive: true, force: true }); rmSync(root, { recursive: true, force: true });
@@ -153,4 +160,29 @@ test("own extra folder: folder names decide the category, a transcript makes a s
   assert.equal(listDocs(d, { q: "tenancy", category: "housing", subcategory: "contract" }).total, 1);
   store.close();
   for (const p of [dir, root, extra]) rmSync(p, { recursive: true, force: true });
+});
+
+test("nothing is left out silently: other file types, broken indexes and message files are reported", () => {
+  const root = temp(), extra = temp(), home = join(root, "PersonalSuite", "documents"), rules = ownRules(root);
+  mkdirSync(join(root, "mail"), { recursive: true });
+  mkdirSync(join(root, "club"), { recursive: true });
+  mkdirSync(home, { recursive: true });
+  writeFileSync(join(root, "mail", "index.csv"), "not,the,index\n1,2,3\n");
+  writeFileSync(join(root, "club", "messages.json"), "{half");
+  writeFileSync(join(extra, "a.json"), "{}");
+  writeFileSync(join(extra, "b.eml"), "x");
+  writeFileSync(join(extra, "c.eml"), "x");
+  writeFileSync(join(home, "sources.json"), JSON.stringify({ folders: [extra, join(extra, "gone")] }));
+  const report = newReport();
+  scanSources(root, rules, report);
+  assert.deepEqual(report.problems.map((p) => `${p.source}:${p.name}:${p.reason}`).filter((p) => !p.startsWith("club:")).sort(),
+    [`folder:gone:missing`, "club-messages:messages.json:broken", "mail:index.csv:broken"].sort());
+  const { total, groups } = summarizeSkipped(report.skipped.filter((f) => f.source === "folder"));
+  assert.equal(total, 3);
+  assert.deepEqual(groups.map((g) => [g.type, g.reason, g.n]), [[".eml", "type", 2], [".json", "type", 1]]);
+  writeFileSync(join(home, "sources.json"), "{half");
+  const again = newReport();
+  scanSources(root, rules, again);
+  assert.ok(again.problems.some((p) => p.name === "sources.json" && p.reason === "broken"));
+  rmSync(root, { recursive: true, force: true }); rmSync(extra, { recursive: true, force: true });
 });
