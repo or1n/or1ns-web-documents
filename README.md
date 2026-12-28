@@ -86,7 +86,7 @@ Listens on this PC only, and documents, database and backups stay outside the re
 
 ## Related
 
-**Personal suite:** [Planner](https://github.com/or1n/or1ns-web-personal-planner) · [Resume Builder](https://github.com/or1n/or1ns-web-personal-resume) · [Invoices](https://github.com/or1n/or1ns-web-personal-invoices) · [Tray](https://github.com/or1n/or1ns-web-personal-tray)
+**Personal suite:** [Planner](https://github.com/or1n/or1ns-web-personal-planner) · [Resume Builder](https://github.com/or1n/or1ns-web-personal-resume) · [Tray](https://github.com/or1n/or1ns-web-personal-tray)
 
 [All repositories](https://github.com/or1n/or1ns-web-apps) · [Shared UI library](https://github.com/or1n/or1ns-web-shared)
 
