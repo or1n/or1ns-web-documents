@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Documents: a private archive for letters, pay slips and receipts, with search inside each document and cases, on this PC only.">
+<meta name="color-scheme" content="light dark">
+<title>Documents</title>
+<script src="/shared/js/boot-prefs.js" data-lang="en" data-theme="system"></script>
+<link rel="stylesheet" href="/shared/design/ui-personal.css">
+<link rel="stylesheet" href="/shared/design/components-overlay.css">
+<link rel="stylesheet" href="/shared/design/ui-report.css">
+</head>
+<body>
+<div class="frame">
+  <header class="topbar">
+    <div class="brand"><span class="brand__mark" aria-hidden="true">▤</span><div><h1 data-i18n="title">Documents</h1><p class="brand__sub" data-i18n="tagline">Your private archive, on this PC only</p></div></div>
+    <div class="topbar__actions"><label class="profile-pick"><span class="muted small hide-sm" data-i18n="profile">Profile</span> <select id="profile-pick" class="select" aria-label="Profile" data-i18n-aria-label="profile"></select></label> <button id="profile-new" class="btn btn--ghost btn--sm" type="button" data-i18n="addProfile">+ Profile</button></div>
+  </header>
+  <main class="stack">
+    <nav class="tabs inpage-tabs page-tabs" role="tablist" aria-label="Sections" data-i18n-aria-label="tabsLabel" id="tabs">
+      <button type="button" class="tab" role="tab" data-view="docs" data-i18n="tabDocs" aria-selected="true">Documents</button>
+      <button type="button" class="tab" role="tab" data-view="cases" data-i18n="tabCases">Cases</button>
+      <button type="button" class="tab" role="tab" data-view="import" data-i18n="tabImport">Add and import</button>
+      <button type="button" class="tab" role="tab" data-view="manage" data-i18n="tabManage">Backup and log</button>
+    </nav>
+    <div id="app" class="stack"></div>
+  </main>
+</div>
+<script type="module" src="js/app.mjs"></script>
+<script type="module" src="/shared/js/suite-bar.mjs?app=documents&header=x-documents-app"></script>
+</body>
+</html>

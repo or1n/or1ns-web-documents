@@ -1,0 +1,17 @@
+{
+  "title": "Documents: how it works",
+  "subtitle": "Source folders are read into one private archive on this PC",
+  "alt": "Source folders are read by the importer into a SQLite search database and a file store; the page reads them through a route table and can export a case as a ZIP.",
+  "columns": [
+    { "title": "On this PC", "nodes": [ { "id": "src", "title": "Source folders", "role": "store", "row": 0, "lines": ["letters, statements,", "pay slips, inbox"] }, { "id": "page", "title": "Page (lit-html)", "role": "component", "row": 2, "lines": ["search, cases,", "import preview"] } ] },
+    { "title": "Server", "nodes": [ { "id": "imp", "title": "Importer", "role": "process", "row": 0, "lines": ["sort, summarise,", "find dates"] }, { "id": "routes", "title": "Route table", "role": "process", "row": 2, "lines": ["checks every input,", "logs access"] } ] },
+    { "title": "Private data folder", "nodes": [ { "id": "db", "title": "documents.db", "role": "store", "row": 0, "lines": ["SQLite full-text", "search"] }, { "id": "files", "title": "File store", "role": "store", "row": 2, "lines": ["named by SHA-256,", "no doubles"] } ] }
+  ],
+  "edges": [
+    { "from": "src", "to": "imp" },
+    { "from": "imp", "to": "db" },
+    { "from": "page", "to": "routes" },
+    { "from": "routes", "to": "db" },
+    { "from": "routes", "to": "files" }
+  ]
+}
