@@ -4,9 +4,10 @@ import { ask } from "/shared/js/dialog.mjs";
 import { toast } from "/shared/js/feedback.mjs";
 import { choiceFilter, sortButtons } from "/shared/js/choice-filter.mjs";
 import { tileView, badge } from "/shared/js/parts.mjs";
-import { call, fileUrl } from "./api.mjs";
+import { call, fileUrl, profile } from "./api.mjs";
 import { S, categoryName, subName, catName, day, doing, euro, fail, marked, render } from "./ctx.mjs";
 import { t } from "./i18n.mjs";
+import { hubNames } from "/shared/js/hub-names.mjs";
 
 let turn = 0;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -138,9 +139,10 @@ function editForm(d) {
     const [category, subcategory] = String(v.cat).split("/");
     doing(t("loading"), () => change({ title: v.title, date: v.date, due: v.due, correspondent: v.correspondent, type: v.type, note: v.note, category, subcategory, tags: String(v.tags).split(",") }));
   };
+  hubNames(() => profile);
   return html`<form class="stack" @submit=${send}><div class="form-grid">
     <label class="field"><span class="field__label">${t("subject")}</span><input class="input" name="title" .value=${d.title} required></label>
-    <label class="field"><span class="field__label">${t("correspondent")}</span><input class="input" name="correspondent" .value=${d.correspondent}></label>
+    <label class="field"><span class="field__label">${t("correspondent")}</span><input class="input" name="correspondent" list="hub-parties" .value=${d.correspondent}></label>
     <label class="field"><span class="field__label">${t("date")}</span><input class="input" type="date" name="date" .value=${d.date ?? ""}></label>
     <label class="field"><span class="field__label">${t("due")}</span><input class="input" type="date" name="due" .value=${d.due ?? ""}></label>
     <label class="field"><span class="field__label">${t("category")}</span><select class="select" name="cat">
