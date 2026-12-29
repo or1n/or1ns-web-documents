@@ -59,6 +59,9 @@ function sorting() {
     onChange: ({ by, dir }) => { f.sort = by === "best" ? "" : by; f.dir = by === "best" ? "" : dir; setFilter("sort", f.sort); render(); } });
 }
 
+/** Says when a filter holds only the most used values. */
+const cut = (label, shown, total) => (total > shown ? html`<p class="small muted">${t("filterCut", { label, shown, total })}</p>` : nothing);
+
 function filters() {
   const f = S.facets;
   const perCategory = new Map();
@@ -71,8 +74,10 @@ function filters() {
     ${choose(t("sub"), "subcategory", subs)}
     ${choose(t("year"), "year", counted([...f.years].sort((a, b) => String(b.k).localeCompare(String(a.k)))))}
     ${choose(t("sender"), "correspondent", counted(f.correspondents))}
+    ${cut(t("sender"), f.correspondents.length, f.correspondentTotal)}
     ${choose(t("type"), "type", counted(f.types, (k) => t(`kindOfDoc.${k}`)))}
     ${choose(t("tag"), "tag", counted(f.tags))}
+    ${cut(t("tag"), f.tags.length, f.tagTotal)}
     ${sorting()}
     <div class="cluster">
       <label class="check"><input type="checkbox" .checked=${S.filters.due === "1"} @change=${(e) => setFilter("due", e.target.checked ? "1" : "")}> ${t("onlyDue")} (${f.due})</label>
