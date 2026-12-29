@@ -71,13 +71,13 @@ Folders elsewhere on the PC can be added in `PersonalSuite\documents\sources.jso
 Import from the command line (without `--commit` it only counts):
 
 ```powershell
-node personal/documents/scripts/import.mjs my-profile --commit
+node apps/documents/scripts/import.mjs my-profile --commit
 ```
 
 Restore a backup into an empty folder (for an encrypted one set `DOCUMENTS_PASSPHRASE`):
 
 ```powershell
-node personal/documents/scripts/restore.mjs backup.zip restored
+node apps/documents/scripts/restore.mjs backup.zip restored
 ```
 
 ## Security
@@ -86,7 +86,7 @@ Listens on this PC only, and documents, database and backups stay outside the re
 
 ## Related
 
-**Personal suite:** [Planner](https://github.com/or1n/or1ns-web-personal-planner) · [Resume Builder](https://github.com/or1n/or1ns-web-personal-resume) · [Tray](https://github.com/or1n/or1ns-web-personal-tray)
+**Personal suite:** [Planner](https://github.com/or1n/or1ns-web-planner) · [Resume Builder](https://github.com/or1n/or1ns-web-resume) · [Tray](https://github.com/or1n/or1ns-web-personal-tray)
 
 [All repositories](https://github.com/or1n/or1ns-web-apps) · [Shared UI library](https://github.com/or1n/or1ns-web-shared)
 
