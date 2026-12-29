@@ -10,8 +10,9 @@ import { t } from "./i18n.mjs";
 import { docsView, loadFacets, loadList } from "./app-docs.mjs";
 import { casesView, loadCases } from "./app-cases.mjs";
 import { importView, loadManage, manageView } from "./app-manage.mjs";
+import { clientsView, loadClients } from "./app-clients.mjs";
 
-const VIEWS = { docs: docsView, cases: casesView, import: importView, manage: manageView };
+const VIEWS = { docs: docsView, cases: casesView, clients: clientsView, import: importView, manage: manageView };
 const app = document.getElementById("app");
 const tabs = document.getElementById("tabs");
 
@@ -30,6 +31,7 @@ async function open(tab) {
   try {
     if (tab === "cases") await loadCases();
     if (tab === "manage") await loadManage();
+    if (tab === "clients") await loadClients();
   } catch (e) { fail(e); }
   render();
 }
@@ -54,5 +56,8 @@ async function start() {
 initFeedback();
 initTabs(tabs, open);
 render();
-getProfiles().then((x) => profilesUi(x.profiles), fail);
+getProfiles().then((x) => {
+  profilesUi(x.profiles);
+  if (x.features?.includes("dossiers")) tabs.querySelector('[data-view="clients"]').removeAttribute("hidden");
+}, fail);
 start();

@@ -7,7 +7,7 @@ import { serveAppFile } from "../../shared/node/asset-links.mjs";
 import { shield } from "../../shared/node/guard.mjs";
 import { guard, makeSend } from "../../shared/node/http.mjs";
 import { isLocalClient } from "../../shared/node/suite-server.mjs";
-import { appData, personalEnv, sourceRoot as suiteSources } from "../../shared/node/instance.mjs";
+import { appData, hasFeature, personalEnv, sourceRoot as suiteSources } from "../../shared/node/instance.mjs";
 import { createStore } from "./lib/db.mjs";
 import { seedDemo } from "./lib/demo.mjs";
 import { createRoutes } from "./lib/routes.mjs";
@@ -16,10 +16,14 @@ const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const SHARED = resolve(ROOT, "..", "..", "shared");
 const HEADER = "x-documents-app";
 const fallbackSend = makeSend();
+// client dossiers list the invoices of the business suite; only a suite with the feature loads them
+const invoicesApp = hasFeature("dossiers") ? await import(`../../mono-backoffice/apps/invoices/server.mjs`) : null;
+const bookRows = invoicesApp ? (await import("../bookkeeping/lib/routes.mjs")).invoiceRow : null;
+const clients = invoicesApp ? async (profile) => (await invoicesApp.readInvoices(profile)).map((i) => bookRows(i)) : null;
 
 /** @param {{ store?: ReturnType<typeof createStore>, sourceRoot?: string }} [o] */
 export function createHandler({ store = createStore(appData("documents")), sourceRoot = personalEnv("DOCUMENTS_SOURCE_ROOT") || suiteSources() } = {}) {
-  const routes = createRoutes(store, { sourceRoot });
+  const routes = createRoutes(store, { sourceRoot, clients });
   let seeded = false;
   return async function handler(req, res) {
     if (shield(req, res)) return;
